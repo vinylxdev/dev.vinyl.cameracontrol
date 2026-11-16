@@ -1,0 +1,9 @@
+{
+  "name": "Vinyl.CameraControl.Editor",
+  "rootNamespace": "Vinyl.CameraControl.Editor",
+  "references": ["Vinyl.CameraControl", "com.vrcfury.api", "VRCFury"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["VRCSDKBase.dll", "VRCSDK3A.dll", "VRC.Dynamics.dll", "VRC.SDK3.Dynamics.Constraint.dll"],
+  "autoReferenced": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Vinyl.CameraControl",
+  "rootNamespace": "Vinyl.CameraControl",
+  "references": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["VRCSDKBase.dll"],
+  "autoReferenced": true
+}

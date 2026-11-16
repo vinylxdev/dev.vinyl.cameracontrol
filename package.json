@@ -1,0 +1,12 @@
+{
+  "name": "dev.vinyl.cameracontrol",
+  "displayName": "Camera Control",
+  "version": "1.0.0",
+  "unity": "2022.3",
+  "description": "Camera system. yur.",
+  "author": { "name": "Vinyl" },
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.10.6",
+    "com.vrcfury.vrcfury": ">=1.1442.0"
+  }
+}
