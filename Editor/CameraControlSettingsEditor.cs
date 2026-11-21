@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.Serialization;
+using VRC.SDK3.Avatars.Components;
 using AnimatorControllerParameterType = UnityEngine.AnimatorControllerParameterType;
 
 namespace Vinyl.CameraControl.Editor
@@ -87,6 +88,7 @@ namespace Vinyl.CameraControl.Editor
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             Selection.selectionChanged += RestoreTools;
             var settings = (CameraControlSettings)target;
+            bHasPendingChanges |= !settings.GeneratedRig || !settings.controller;
             if (settings.SchemaVersion < CameraControlGenerator.CurrentSchemaVersion)
             {
                 Undo.RecordObject(settings, "Upgrade CameraControl settings");
@@ -347,6 +349,11 @@ namespace Vinyl.CameraControl.Editor
                     Field(module.FindPropertyRelative("bLockYaw"), "Lock yaw (Y)");
                     Field(module.FindPropertyRelative("bLockRoll"), "Lock roll (Z)");
                     Field(module.FindPropertyRelative("BasePosition"), "Position (m)");
+                    if (module.FindPropertyRelative("View").intValue == (int)CameraControlView.FirstPerson)
+                    {
+                        DrawViewpointButton(module);
+                    }
+
                     Field(module.FindPropertyRelative("Rotation"), "Rotation (°)");
                 }
 
@@ -387,6 +394,29 @@ namespace Vinyl.CameraControl.Editor
                     DrawOffsetRange(module.FindPropertyRelative("OffsetX"), "X");
                     DrawOffsetRange(module.FindPropertyRelative("OffsetY"), "Y");
                     DrawOffsetRange(module.FindPropertyRelative("OffsetZ"), "Z");
+                }
+            }
+        }
+
+        private void DrawViewpointButton(SerializedProperty module)
+        {
+            var settings = (CameraControlSettings)target;
+            VRCAvatarDescriptor avatar = settings.GetComponentInParent<VRCAvatarDescriptor>();
+            using (new EditorGUI.DisabledScope(!avatar || EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                if (GUILayout.Button(new GUIContent("Move to avatar viewpoint", avatar
+                    ? "Move this camera to the View Position on the avatar descriptor."
+                    : "Place CameraControl beneath a VRChat avatar descriptor to use its viewpoint.")))
+                {
+                    serializedObject.ApplyModifiedProperties();
+                    Matrix4x4 attachment = CameraControlGenerator.AttachmentMatrix(settings, settings.Modules[selectedModule]);
+                    Vector3 position = avatar.transform.position + avatar.ViewPosition;
+                    module.FindPropertyRelative("BasePosition").vector3Value = attachment.inverse.MultiplyPoint3x4(position);
+                    Undo.SetCurrentGroupName("Move camera to avatar viewpoint");
+                    bHasPendingChanges = true;
+                    feedback = null;
+                    nextPreviewFrame = 0;
+                    SceneView.RepaintAll();
                 }
             }
         }
@@ -712,35 +742,48 @@ namespace Vinyl.CameraControl.Editor
             }
 
             bool bChangedTarget = false;
-            using (new EditorGUI.DisabledScope(error != null || EditorApplication.isPlayingOrWillChangePlaymode))
+            Color oldBackgroundColor = GUI.backgroundColor;
+            try
             {
-                if (GUILayout.Button(new GUIContent("Apply Settings", "Regenerate the camera rig, assets, and menu using these settings."),
-                    new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold }, GUILayout.Height(30)))
+                if (bHasPendingChanges)
                 {
-                    try
-                    {
-                        CameraControlSettings updated = CameraControlGenerator.Apply(settings);
-                        bChangedTarget = updated != settings;
-                        if (bChangedTarget)
-                        {
-                            Selection.activeGameObject = updated.gameObject;
-                        }
-                        else
-                        {
-                            serializedObject.Update();
-                        }
+                    GUI.backgroundColor = new Color(1f, 0.75f, 0.25f);
+                }
 
-                        bHasPendingChanges = false;
-                        feedback = "Assets generated and prefab updated.";
-                        feedbackType = MessageType.Info;
-                    }
-                    catch (Exception exception)
+                using (new EditorGUI.DisabledScope(error != null || EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    if (GUILayout.Button(new GUIContent("Apply Settings", "Regenerate the camera rig, assets, and menu using these settings."),
+                        new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold }, GUILayout.Height(30)))
                     {
-                        feedback = exception.Message;
-                        feedbackType = MessageType.Error;
-                        Debug.LogException(exception, settings);
+                        try
+                        {
+                            CameraControlSettings updated = CameraControlGenerator.Apply(settings);
+                            bChangedTarget = updated != settings;
+                            if (bChangedTarget)
+                            {
+                                Selection.activeGameObject = updated.gameObject;
+                            }
+                            else
+                            {
+                                serializedObject.Update();
+                            }
+
+                            bHasPendingChanges = false;
+                            feedback = "Assets generated and prefab updated.";
+                            feedbackType = MessageType.Info;
+                        }
+                        catch (Exception exception)
+                        {
+                            feedback = exception.Message;
+                            feedbackType = MessageType.Error;
+                            Debug.LogException(exception, settings);
+                        }
                     }
                 }
+            }
+            finally
+            {
+                GUI.backgroundColor = oldBackgroundColor;
             }
 
             if (bChangedTarget)

@@ -377,7 +377,8 @@ namespace Vinyl.CameraControl.Editor
 
             string sourcePath = GetSourcePrefabPath(settings);
             string prefabPath = sourcePath;
-            if (string.IsNullOrEmpty(prefabPath) || !AssetDatabase.IsOpenForEdit(prefabPath))
+            if (string.IsNullOrEmpty(prefabPath) || prefabPath == CameraControlPackage.PrefabPath
+                || !AssetDatabase.IsOpenForEdit(prefabPath))
             {
                 prefabPath = settings.GeneratedPrefabPath;
                 if (string.IsNullOrEmpty(prefabPath) || !prefabPath.StartsWith(AssetRoot + "/", StringComparison.Ordinal))
