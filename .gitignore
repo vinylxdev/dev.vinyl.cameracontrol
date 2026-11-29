@@ -1,0 +1,6 @@
+/dist/
+/Tools~/
+/production.example.json
+/production.local.json
+__pycache__/
+*.pyc
