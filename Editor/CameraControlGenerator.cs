@@ -489,26 +489,27 @@ namespace Vinyl.CameraControl.Editor
             CameraControlModule module,
             bool bApplyRotationLocks = true)
         {
-            Matrix4x4 attachment = settings.transform.localToWorldMatrix * Matrix4x4.Translate(
-                new Vector3(0, module.Attachment == HumanBodyBones.Head ? 1.65f : 1.3f, 0));
+            Transform origin = settings.transform;
+            Vector3 position = new Vector3(0, module.Attachment == HumanBodyBones.Head ? 1.65f : 1.3f, 0);
+            Quaternion rotation = Quaternion.identity;
             Animator animator = settings.GetComponentInParent<Animator>();
             if (animator && animator.isHuman && module.Attachment >= HumanBodyBones.Hips && module.Attachment < HumanBodyBones.LastBone)
             {
                 Transform bone = animator.GetBoneTransform(module.Attachment);
                 if (bone)
                 {
-                    attachment = bone.localToWorldMatrix;
+                    position = origin.InverseTransformPoint(bone.position);
+                    rotation = Quaternion.Inverse(origin.rotation) * bone.rotation;
                 }
             }
 
-            if (!bApplyRotationLocks || !(module.bLockPitch || module.bLockYaw || module.bLockRoll))
+            if (bApplyRotationLocks)
             {
-                return attachment;
+                rotation = AttachmentRotation(module, rotation);
             }
 
-            Matrix4x4 local = settings.transform.worldToLocalMatrix * attachment;
-            return settings.transform.localToWorldMatrix * Matrix4x4.TRS(
-                local.MultiplyPoint3x4(Vector3.zero), AttachmentRotation(module, local.rotation), local.lossyScale);
+            // Offsets use the prefab's metres, independent of imported bone scale.
+            return origin.localToWorldMatrix * Matrix4x4.TRS(position, rotation, Vector3.one);
         }
 
         internal static Quaternion AttachmentRotation(CameraControlModule module, Quaternion rotation)

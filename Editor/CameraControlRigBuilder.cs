@@ -78,9 +78,7 @@ namespace Vinyl.CameraControl.Editor
                 follow.AffectsRotationZ = !module.bLockRoll;
                 follow.Sources.Add(new VRCConstraintSource(rig.Anchor, 1));
                 follow.SmoothingFactor = module.Lag.Default;
-                VRCScaleConstraint scale = Constraint<VRCScaleConstraint>(rig.Follow);
-                scale.ScaleOffset = scale.ScaleAtRest = Vector3.one;
-                scale.Sources.Add(new VRCConstraintSource(rig.Anchor, 1));
+                // Follow inherits avatar/prefab scale; the bone supplies only position and rotation.
 
                 Transform positionParent = rig.Follow;
                 for (int axis = 0; axis < 3; axis++)
